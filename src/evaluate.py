@@ -28,6 +28,9 @@ def evaluate_model(
     model.eval()
     criterion = nn.CrossEntropyLoss()
 
+    sample_images = None
+    sample_labels = None
+    sample_predictions = None
     total_loss = 0.0
     total_samples = 0
     all_labels = []
@@ -56,6 +59,10 @@ def evaluate_model(
 
             predictions = logits.argmax(dim=1)
 
+            if sample_images is None and config.get('evaluation_tensorboard_dir'):
+                sample_images = images[:8].detach().cpu()
+                sample_labels = labels[:8].cpu().tolist()
+                sample_predictions = predictions[:8].cpu().tolist()
             batch_size = labels.size(0)
             total_loss += loss.item() * batch_size
             total_samples += batch_size
@@ -66,7 +73,7 @@ def evaluate_model(
     if total_samples == 0:
         raise ValueError("Tập test không có dữ liệu.")
 
-    return {
+    metrics = {
         "test_loss": float(total_loss / total_samples),
         "accuracy": float(accuracy_score(all_labels, all_predictions)),
         "precision": float(precision_score(
@@ -82,3 +89,40 @@ def evaluate_model(
             average="weighted", zero_division=0,
         )),
     }
+
+    if config.get("evaluation_tensorboard_dir"):
+        from torch.utils.tensorboard import SummaryWriter
+        from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
+        import matplotlib.pyplot as plt
+        classes = ["airplane","automobile","bird","cat","deer","dog","frog","horse","ship","truck"]
+        ids = list(range(10))
+        cm = confusion_matrix(all_labels, all_predictions, labels=ids)
+        p, r, f, support = precision_recall_fscore_support(all_labels, all_predictions, labels=ids, zero_division=0)
+        with SummaryWriter(str(config["evaluation_tensorboard_dir"])) as writer:
+            for key, value in metrics.items():
+                writer.add_scalar("Test/" + key, value, 0)
+            for i, name in enumerate(classes):
+                for key, value in [("precision",p[i]),("recall",r[i]),("f1",f[i])]:
+                    writer.add_scalar("PerClass/" + name + "/" + key, value, 0)
+            fig, ax = plt.subplots(figsize=(9,8))
+            im = ax.imshow(cm, cmap="Blues")
+            fig.colorbar(im, ax=ax)
+            ax.set(xticks=ids, yticks=ids, xticklabels=classes, yticklabels=classes, xlabel="Predicted", ylabel="Actual")
+            ax.tick_params(axis="x", rotation=45)
+            for i in ids:
+                for j in ids:
+                    ax.text(j,i,str(cm[i,j]),ha="center",va="center",color="white" if cm[i,j]>cm.max()/2 else "black")
+            fig.tight_layout()
+            writer.add_figure("Evaluation/confusion_matrix", fig, 0)
+            if sample_images is not None:
+                mean = torch.tensor([.485,.456,.406]).view(1,3,1,1)
+                std = torch.tensor([.229,.224,.225]).view(1,3,1,1)
+                images = (sample_images * std + mean).clamp(0,1)
+                for i, image in enumerate(images):
+                    writer.add_image(f"Predictions/{i}_true_{classes[sample_labels[i]]}_pred_{classes[sample_predictions[i]]}", image, 0)
+            if config.get("monitor_graph", False) and sample_images is not None:
+                try:
+                    writer.add_graph(model, sample_images[:1].to(device))
+                except Exception as error:
+                    print(f"Optional graph unavailable: {error}")
+    return metrics
