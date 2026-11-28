@@ -17,4 +17,7 @@
 - `MODE = "full"`: huấn luyện mới; chỉnh `MODE = "full"` trong từng notebook muốn chạy thực tế; đặt `RUN_ID` khác cho từng lần train và dùng cùng `MODE` và `RUN_ID` ở notebook 04–06. Cần Internet để tải CIFAR-10 và pretrained weights. `EPOCHS_OVERRIDE = None` trong notebook 04 giữ cấu hình gốc; có thể đặt `5` để quan sát nhiều epoch, kết quả không còn là cùng cấu hình gốc.
 - Notebook 04 ghi kết quả vào `outputs/notebook_runs/<RUN_ID>/training/`; history cập nhật sau từng epoch. Mở TensorBoard từ terminal riêng bằng lệnh được in ở notebook 04 hoặc 05 (truy cập http://localhost:6006). Notebook 05 đọc history, có thể chạy lại khi log cập nhật. Notebook 06 cần cả 5 run hoàn thành để chọn model theo validation, rồi test.
 
-Kết quả gốc chỉ có 1 epoch mỗi thí nghiệm. Không có checkpoint, dataset hay event TensorBoard gốc trong ZIP; không suy diễn số liệu batch, GPU hay thời gian epoch lịch sử. E5 10 epoch chưa có kết quả. EDA được giữ, phần phân tích giảm chiều đã loại bỏ khỏi workflow đang sử dụng.
+Kết quả gốc chỉ có 1 epoch mỗi thí nghiệm. Không có checkpoint, dataset hay event TensorBoard gốc trong ZIP; không suy diễn số liệu batch, GPU hay thời gian epoch lịch sử. E5 10 epoch chưa có kết quả. EDA được giữ; PCA bổ trợ ở notebook 07.
+
+## Visual analysis
+Notebook 00: dashboard tổng hợp lịch sử. Notebook 05–06: dashboard monitoring và evaluation; bật RUN_CLASS_ANALYSIS khi có checkpoint thật. Xem [hướng dẫn đọc chart](../docs/VISUAL_ANALYSIS.md). Không cần train lại để vẽ từ history đã lưu.
