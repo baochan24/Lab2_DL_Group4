@@ -121,6 +121,10 @@ def _run_epoch(
     loss_fn: nn.Module,
     device: torch.device,
     optimizer=None,
+    writer=None,
+    epoch=1,
+    log_interval=10,
+    diagnostics=False,
 ) -> dict[str, float]:
     """Run one training or validation epoch."""
     training = optimizer is not None
@@ -136,6 +140,7 @@ def _run_epoch(
     phase = "Train" if training else "Validation"
     print(f"{phase}: bắt đầu {len(loader)} batch", flush=True)
 
+    epoch_started = time.perf_counter()
     for batch_index, (images, labels) in enumerate(loader, start=1):
         images = images.to(device)
         labels = labels.to(device=device, dtype=torch.long)
@@ -173,6 +178,17 @@ def _run_epoch(
             (logits.detach().argmax(dim=1) == labels).sum().item()
         )
         total_samples += count
+
+        if training and writer is not None and (batch_index % log_interval == 0 or batch_index == len(loader)):
+            step = (epoch - 1) * len(loader) + batch_index
+            writer.add_scalar('Batch/loss', loss.detach().item(), step)
+            writer.add_scalar('Batch/accuracy', (logits.detach().argmax(1) == labels).float().mean().item(), step)
+            writer.add_scalar('Batch/learning_rate', optimizer.param_groups[0]['lr'], step)
+            writer.add_scalar('Performance/train_images_per_sec', total_samples / max(time.perf_counter() - epoch_started, 1e-9), step)
+            if diagnostics:
+                norms = [p.grad.detach().norm() for p in model.parameters() if p.grad is not None]
+                if norms:
+                    writer.add_scalar('Gradient/global_norm', torch.stack(norms).norm().item(), step)
 
         if batch_index == 1 or batch_index % 50 == 0 or batch_index == len(loader):
             print(
@@ -295,14 +311,21 @@ def train_model(
 
     writer = SummaryWriter(log_dir=str(tensorboard_dir))
 
+    log_interval = int(config.get('monitor_log_interval', 10))
+    if log_interval < 1:
+        writer.close()
+        raise ValueError('monitor_log_interval must be positive')
+    diagnostics = bool(config.get('monitor_diagnostics', False))
     try:
         for epoch in range(1, epochs + 1):
+            epoch_started = time.perf_counter()
             train_metrics = _run_epoch(
                 model=model,
                 loader=dataloaders["train"],
                 loss_fn=loss_fn,
                 device=device,
                 optimizer=optimizer,
+                writer=writer, epoch=epoch, log_interval=log_interval, diagnostics=diagnostics,
             )
 
             val_metrics = _run_epoch(
@@ -343,6 +366,14 @@ def train_model(
             writer.add_scalar(
                 "Accuracy/val", row["val_accuracy"], epoch
             )
+            writer.add_scalar('Gap/accuracy_pp', 100 * (row['train_accuracy'] - row['val_accuracy']), epoch)
+            writer.add_scalar('Gap/loss', row['val_loss'] - row['train_loss'], epoch)
+            writer.add_scalar('Performance/epoch_seconds', time.perf_counter() - epoch_started, epoch)
+            if diagnostics:
+                for name, p in model.named_parameters():
+                    if p.requires_grad and p.ndim >= 2:
+                        sample = p.detach().reshape(-1)[::max(1, p.numel() // 4096)][:4096].cpu()
+                        writer.add_histogram('Weights/' + name, sample, epoch)
             writer.flush()
 
             print(
