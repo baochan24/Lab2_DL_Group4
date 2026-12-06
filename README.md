@@ -1,8 +1,13 @@
 # Lab 2 — Mạng neural pre-trained (CIFAR-10)
 
-> **Bản cấu trúc dự án dành cho nhóm 6 thành viên.** Tài liệu và khung file đã được chuẩn bị; phần huấn luyện thực tế chưa được triển khai.
-> 
-> **Quyết định đã chốt:** CIFAR-10 · máy cá nhân có GPU NVIDIA · Python scripts kết hợp Jupyter Notebook.
+Đã hoàn thành 5 thực nghiệm CPU (1 epoch/cấu hình) và VGG16/DenseNet121 trên Colab Tesla T4 (10 epoch/model). DenseNet121 epoch 4 đạt validation 94,16%, test 93,87%, weighted F1 0,938689.
+
+- [Quá trình và kết quả](notebooks/00_lab2_presentation_flow.ipynb)
+- [Training Colab GPU](notebooks/Lab2_Colab_10epochs.ipynb)
+- [Báo cáo Word](reports/Lab2_Report.docx) · [Markdown](reports/Lab2_Report.md)
+- [Kết quả Colab và nguồn dữ liệu](outputs/colab_10epochs/)
+
+TensorBoard: `python src/export_lab2_tensorboard.py`, sau đó `python -m tensorboard.main --logdir outputs/tensorboard_current --port 6006`. Log tái xuất từ history thực đo. Dataset, checkpoint, môi trường và log sinh tự động giữ cục bộ. Predictions/checkpoint/event logs Colab gốc chưa tải từ Drive.
 
 ## Mục tiêu theo đề
 1. Thử nhiều mô hình pre-trained (ví dụ VGG, DenseNet).

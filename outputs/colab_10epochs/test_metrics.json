@@ -1,0 +1,11 @@
+{
+  "model": "densenet121",
+  "checkpoint_epoch": 4,
+  "samples": 10000,
+  "loss": 0.191831,
+  "accuracy": 0.9387,
+  "precision_weighted": 0.939007,
+  "recall_weighted": 0.9387,
+  "f1_weighted": 0.938689,
+  "source": "Displayed rounded output in notebooks/Lab2_Colab_10epochs.ipynb; original Drive JSON not yet supplied"
+}

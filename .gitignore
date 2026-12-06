@@ -39,3 +39,7 @@ data/cifar-10-python.tar.gz
 # Local review backups
 *.bak
 /tatus
+# Reproducible local TensorBoard exports
+outputs/tensorboard_current/
+outputs/tensorboard_review/
+outputs/notebook_runs/

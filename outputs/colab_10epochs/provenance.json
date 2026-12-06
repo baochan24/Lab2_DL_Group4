@@ -1,0 +1,11 @@
+{
+  "source": "notebooks\\Lab2_Colab_10epochs.ipynb",
+  "history": "Extracted from saved training stdout; 10 epochs per model",
+  "test": "Rounded displayed table, not original full precision JSON",
+  "missing": [
+    "test_predictions.csv",
+    "original Drive test_metrics.json",
+    "checkpoint files"
+  ],
+  "note": "No predictions or class-level errors reconstructed from aggregate metrics"
+}

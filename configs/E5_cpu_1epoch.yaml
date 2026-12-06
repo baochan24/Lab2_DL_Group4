@@ -16,6 +16,6 @@ num_classes: 10
 val_ratio: 0.1
 num_workers: 0
 data_dir: ./data
-log_dir: ./outputs/runs/E5_finetuning
-checkpoint_dir: ./outputs/checkpoints/E5_finetuning
+log_dir: ./outputs/runs/E5_cpu_1epoch
+checkpoint_dir: ./outputs/checkpoints/E5_cpu_1epoch
 device: cpu
